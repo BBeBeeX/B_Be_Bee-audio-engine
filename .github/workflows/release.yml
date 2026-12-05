@@ -79,12 +79,12 @@ jobs:
           # Full package (engine + libmpv + transitive dependencies)
           cp build/bin/audio-engine staging/full/
           cp -P build/libmpv/linux/* staging/full/
-          tar -I pigz -cf dist/audio-engine-linux-x64.tar.gz -C staging/full .
+          (cd staging/full && tar -I pigz -cf ../../dist/audio-engine-linux-x64.tar.gz -- *)
 
           # Slim package (engine + libmpv only)
           cp build/bin/audio-engine staging/slim/
           cp -P build/libmpv/linux/libmpv.so* staging/slim/
-          tar -I pigz -cf dist/audio-engine-linux-x64-slim.tar.gz -C staging/slim .
+          (cd staging/slim && tar -I pigz -cf ../../dist/audio-engine-linux-x64-slim.tar.gz -- *)
 
           cd dist && sha256sum *.tar.gz > sha256-linux.txt
 
@@ -128,6 +128,7 @@ jobs:
 
       - name: Package macOS Archive
         run: |
+          rm -rf staging/full
           mkdir -p staging/full dist
 
           # A1: same rule as Linux — a missing libmpv fails the job.
@@ -136,10 +137,16 @@ jobs:
             exit 1
           fi
 
-          # Full package
+          # Full package: collect full transitive dylib closure for audio-engine + libmpv,
+          # rewrite Mach-O paths to @loader_path, strip Homebrew RPATHs, and ad-hoc sign.
           cp build/bin/audio-engine staging/full/
           cp -P build/libmpv/darwin/* staging/full/
-          tar -czf dist/audio-engine-macos-arm64.tar.gz -C staging/full .
+          python3 scripts/bundle-macos-deps.py staging/full
+          (cd staging/full && COPYFILE_DISABLE=1 tar -czf ../../dist/audio-engine-macos-arm64.tar.gz -- *)
+
+      - name: Verify macOS Archive (Self-Contained & Smoke Test)
+        run: |
+          python3 scripts/bundle-macos-deps.py --verify-archive dist/audio-engine-macos-arm64.tar.gz
 
       - name: Cache prebuilt iOS mpv & FFmpeg SDKs
         uses: actions/cache@v4
@@ -228,12 +235,12 @@ jobs:
           # Full package
           cp build/bin/audio-engine.exe staging/full/
           cp -r build/libmpv/win64/* staging/full/
-          (cd staging/full && zip -r ../../dist/audio-engine-windows-x64.zip .)
+          (cd staging/full && zip -r ../../dist/audio-engine-windows-x64.zip *)
 
           # Slim package
           cp build/bin/audio-engine.exe staging/slim/
           cp build/libmpv/win64/libmpv-2.dll staging/slim/
-          (cd staging/slim && zip -r ../../dist/audio-engine-windows-x64-slim.zip .)
+          (cd staging/slim && zip -r ../../dist/audio-engine-windows-x64-slim.zip *)
 
           cd dist && sha256sum *.zip > sha256-win32.txt
 
@@ -345,7 +352,7 @@ jobs:
             exit 1
           fi
           cp "staging/mobile-mpv/android/${ABI}/libmpv.so" "${STAGE}/"
-          (cd "${STAGE}" && zip -r "../../../dist/audio-engine-android-${ABI}.zip" .)
+          (cd "${STAGE}" && zip -r "../../../dist/audio-engine-android-${ABI}.zip" *)
           cd dist && sha256sum *.zip > "sha256-android-${ABI}.txt"
 
       - name: Upload Android Assets

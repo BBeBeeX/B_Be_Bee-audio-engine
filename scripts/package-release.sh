@@ -74,7 +74,7 @@ cp "${ENGINE_BIN}" "${STAGING_DIR}/linux-full/audio-engine"
 if [ "${USE_EXISTING_STAGING}" -eq 0 ]; then
   cp -a "${LIBMPV_ROOT}/linux/." "${STAGING_DIR}/linux-full/"
 fi
-tar -czf "${DIST_DIR}/audio-engine-linux-x64.tar.gz" -C "${STAGING_DIR}/linux-full" .
+(cd "${STAGING_DIR}/linux-full" && tar -czf "${DIST_DIR}/audio-engine-linux-x64.tar.gz" -- *)
 
 # Slim
 mkdir -p "${STAGING_DIR}/linux-slim"
@@ -84,7 +84,7 @@ if [ "${USE_EXISTING_STAGING}" -eq 0 ]; then
 else
   cp -a "${STAGING_DIR}/linux-full"/libmpv.so* "${STAGING_DIR}/linux-slim/"
 fi
-tar -czf "${DIST_DIR}/audio-engine-linux-x64-slim.tar.gz" -C "${STAGING_DIR}/linux-slim" .
+(cd "${STAGING_DIR}/linux-slim" && tar -czf "${DIST_DIR}/audio-engine-linux-x64-slim.tar.gz" -- *)
 
 # 3. Package macOS (Full only, slim removed per defect 2.3)
 echo "[3/6] Packaging macOS arm64..."
@@ -103,7 +103,11 @@ if [ -f "${ROOT_DIR}/scripts/bundle-macos-deps.py" ] && [ "$(uname)" = "Darwin" 
   echo "Bundling macOS dynamic libraries..."
   python3 "${ROOT_DIR}/scripts/bundle-macos-deps.py" "${STAGING_DIR}/macos-full"
 fi
-tar -czf "${DIST_DIR}/audio-engine-macos-arm64.tar.gz" -C "${STAGING_DIR}/macos-full" .
+(cd "${STAGING_DIR}/macos-full" && COPYFILE_DISABLE=1 tar -czf "${DIST_DIR}/audio-engine-macos-arm64.tar.gz" -- *)
+if [ -f "${ROOT_DIR}/scripts/bundle-macos-deps.py" ] && [ "$(uname)" = "Darwin" ]; then
+  echo "Verifying macOS self-contained archive..."
+  python3 "${ROOT_DIR}/scripts/bundle-macos-deps.py" --verify-archive "${DIST_DIR}/audio-engine-macos-arm64.tar.gz"
+fi
 
 # 4. Package Windows
 echo "[4/6] Packaging Windows x64 (Full & Slim)..."
@@ -115,7 +119,7 @@ fi
 if [ "${USE_EXISTING_STAGING}" -eq 0 ]; then
   cp -a "${LIBMPV_ROOT}/win64/." "${STAGING_DIR}/windows-full/"
 fi
-(cd "${STAGING_DIR}/windows-full" && zip -rq "${DIST_DIR}/audio-engine-windows-x64.zip" .)
+(cd "${STAGING_DIR}/windows-full" && zip -rq "${DIST_DIR}/audio-engine-windows-x64.zip" *)
 
 # Slim
 mkdir -p "${STAGING_DIR}/windows-slim"
@@ -127,7 +131,7 @@ if [ "${USE_EXISTING_STAGING}" -eq 0 ]; then
 else
   cp -a "${STAGING_DIR}/windows-full/libmpv-2.dll" "${STAGING_DIR}/windows-slim/"
 fi
-(cd "${STAGING_DIR}/windows-slim" && zip -rq "${DIST_DIR}/audio-engine-windows-x64-slim.zip" .)
+(cd "${STAGING_DIR}/windows-slim" && zip -rq "${DIST_DIR}/audio-engine-windows-x64-slim.zip" *)
 
 # 5. Mobile packages (Android & iOS with libmpv runtime)
 echo "[5/6] Packaging Mobile archives (Android & iOS)..."
@@ -198,7 +202,7 @@ EOJNI
   fi
   cp "${JNI_SO}" "${STAGE}/libbbebee_audio_jni.so"
 
-  (cd "${STAGE}" && zip -rq "${DIST_DIR}/audio-engine-android-${ABI}.zip" .)
+  (cd "${STAGE}" && zip -rq "${DIST_DIR}/audio-engine-android-${ABI}.zip" *)
   echo "Created: ${DIST_DIR}/audio-engine-android-${ABI}.zip"
 done
 
