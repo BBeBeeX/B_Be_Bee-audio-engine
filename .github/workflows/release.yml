@@ -88,6 +88,11 @@ jobs:
 
           cd dist && sha256sum *.tar.gz > sha256-linux.txt
 
+      - name: Verify Linux Archives
+        run: |
+          python3 scripts/verify-archive.py dist/audio-engine-linux-x64.tar.gz --require audio-engine --require-glob 'libmpv.so*'
+          python3 scripts/verify-archive.py dist/audio-engine-linux-x64-slim.tar.gz --require audio-engine --require-glob 'libmpv.so*'
+
       - name: Upload Linux Assets
         uses: actions/upload-artifact@v4
         with:
@@ -244,6 +249,12 @@ jobs:
 
           cd dist && sha256sum *.zip > sha256-win32.txt
 
+      - name: Verify Windows Archives
+        shell: bash
+        run: |
+          python scripts/verify-archive.py dist/audio-engine-windows-x64.zip --require audio-engine.exe --require libmpv-2.dll
+          python scripts/verify-archive.py dist/audio-engine-windows-x64-slim.zip --require audio-engine.exe --require libmpv-2.dll
+
       - name: Upload Windows Assets
         uses: actions/upload-artifact@v4
         with:
@@ -354,6 +365,11 @@ jobs:
           cp "staging/mobile-mpv/android/${ABI}/libmpv.so" "${STAGE}/"
           (cd "${STAGE}" && zip -r "../../../dist/audio-engine-android-${ABI}.zip" *)
           cd dist && sha256sum *.zip > "sha256-android-${ABI}.txt"
+
+      - name: Verify Android Archive
+        run: |
+          ABI="${{ matrix.abi }}"
+          python3 scripts/verify-archive.py "dist/audio-engine-android-${ABI}.zip" --require libbbebee_audio_jni.so --require libmpv.so
 
       - name: Upload Android Assets
         uses: actions/upload-artifact@v4

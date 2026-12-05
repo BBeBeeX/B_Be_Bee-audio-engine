@@ -75,6 +75,9 @@ if [ "${USE_EXISTING_STAGING}" -eq 0 ]; then
   cp -a "${LIBMPV_ROOT}/linux/." "${STAGING_DIR}/linux-full/"
 fi
 (cd "${STAGING_DIR}/linux-full" && tar -czf "${DIST_DIR}/audio-engine-linux-x64.tar.gz" -- *)
+if command -v python3 >/dev/null 2>&1; then
+  python3 "${ROOT_DIR}/scripts/verify-archive.py" "${DIST_DIR}/audio-engine-linux-x64.tar.gz" --require audio-engine --require-glob 'libmpv.so*'
+fi
 
 # Slim
 mkdir -p "${STAGING_DIR}/linux-slim"
@@ -85,6 +88,9 @@ else
   cp -a "${STAGING_DIR}/linux-full"/libmpv.so* "${STAGING_DIR}/linux-slim/"
 fi
 (cd "${STAGING_DIR}/linux-slim" && tar -czf "${DIST_DIR}/audio-engine-linux-x64-slim.tar.gz" -- *)
+if command -v python3 >/dev/null 2>&1; then
+  python3 "${ROOT_DIR}/scripts/verify-archive.py" "${DIST_DIR}/audio-engine-linux-x64-slim.tar.gz" --require audio-engine --require-glob 'libmpv.so*'
+fi
 
 # 3. Package macOS (Full only, slim removed per defect 2.3)
 echo "[3/6] Packaging macOS arm64..."
@@ -120,6 +126,9 @@ if [ "${USE_EXISTING_STAGING}" -eq 0 ]; then
   cp -a "${LIBMPV_ROOT}/win64/." "${STAGING_DIR}/windows-full/"
 fi
 (cd "${STAGING_DIR}/windows-full" && zip -rq "${DIST_DIR}/audio-engine-windows-x64.zip" *)
+if command -v python3 >/dev/null 2>&1; then
+  python3 "${ROOT_DIR}/scripts/verify-archive.py" "${DIST_DIR}/audio-engine-windows-x64.zip" --require libmpv-2.dll
+fi
 
 # Slim
 mkdir -p "${STAGING_DIR}/windows-slim"
@@ -132,6 +141,9 @@ else
   cp -a "${STAGING_DIR}/windows-full/libmpv-2.dll" "${STAGING_DIR}/windows-slim/"
 fi
 (cd "${STAGING_DIR}/windows-slim" && zip -rq "${DIST_DIR}/audio-engine-windows-x64-slim.zip" *)
+if command -v python3 >/dev/null 2>&1; then
+  python3 "${ROOT_DIR}/scripts/verify-archive.py" "${DIST_DIR}/audio-engine-windows-x64-slim.zip" --require libmpv-2.dll
+fi
 
 # 5. Mobile packages (Android & iOS with libmpv runtime)
 echo "[5/6] Packaging Mobile archives (Android & iOS)..."
@@ -203,6 +215,9 @@ EOJNI
   cp "${JNI_SO}" "${STAGE}/libbbebee_audio_jni.so"
 
   (cd "${STAGE}" && zip -rq "${DIST_DIR}/audio-engine-android-${ABI}.zip" *)
+  if command -v python3 >/dev/null 2>&1; then
+    python3 "${ROOT_DIR}/scripts/verify-archive.py" "${DIST_DIR}/audio-engine-android-${ABI}.zip" --require libbbebee_audio_jni.so --require libmpv.so
+  fi
   echo "Created: ${DIST_DIR}/audio-engine-android-${ABI}.zip"
 done
 
